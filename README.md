@@ -16,7 +16,7 @@ Macs to come back by themselves when power returns.
    does not cold-load for 20–40 seconds.
 5. Runs a watchdog every 60 seconds that kicks Ollama if it stops answering.
 
-**Still manual (for now).** VPN / "vCN" auto-connect is not yet scripted —
+**Still manual (for now).** VPN auto-connect is not yet scripted —
 we need to know which VPN client is installed before writing it.
 
 ---
@@ -37,7 +37,7 @@ On each Mac Studio, before running the installer:
 - [ ] **You know the macOS account name** that owns `~/.ollama/models`
       (check with `whoami` while logged in as that user).
 - [ ] **The Mac has a static/reserved LAN IP** or DHCP reservation so
-      chatbots can always find it on `0.0.0.0:11434`.
+      chatbots can always reach it on `<mac-studio-ip>:11434` (Ollama listens on `0.0.0.0`).
 
 ---
 
@@ -67,7 +67,7 @@ cd macstudio-rebooting-remote
 Open `install.sh` and change the three values at the top:
 
 ```bash
-MAC_USER="harvad"                              # the macOS account that owns ~/.ollama/models
+MAC_USER="youruser"                            # the macOS account that owns ~/.ollama/models
 WARMUP_MODELS="llama3.1:8b qwen2.5:14b"        # models to preload (space-separated)
 OLLAMA_PORT="11434"                            # change only if you need a non-default port
 ```
@@ -89,8 +89,8 @@ What you should see:
 
 ```
 ==> Using ollama at /opt/homebrew/bin/ollama
-==> Setting pmset: auto power-on after outage, no sleep, wake-on-LAN
-==> Attempting to enable auto-login for 'harvad'
+==> Setting pmset: auto power-on after outage, no sleep, wake-on-network
+==> Attempting to enable auto-login for 'youruser'
 ==> Installing helper scripts to /usr/local/macstudio
 ==> Writing LaunchDaemons to /Library/LaunchDaemons
 ==> Loading daemons
@@ -237,7 +237,7 @@ lives in EFI and may need to be re-applied after an OS update:
 The daemon runs as `MAC_USER`, so it reads that user's `~/.ollama/models`.
 If models were pulled while logged in as a different user, they will not be
 visible. Re-pull as the configured user:
-`sudo -u harvad ollama pull llama3.1:8b`.
+`sudo -u youruser ollama pull llama3.1:8b`.
 
 **Watchdog log shows frequent kickstarts.**
 Ollama is crashing — look in `/var/log/macstudio-ollama.log` for the reason.
@@ -257,9 +257,9 @@ model, then `launchctl kickstart -k system/com.macstudio.warmup`.
 
 ## What is not yet automated
 
-**vCN / VPN auto-connect.** After boot, whichever VPN or network login shows
-up on the Mac Studio screen still needs credentials. To finish this job, tell
-Harvad which VPN client is installed:
+**VPN auto-connect.** After boot, whichever VPN or network login shows
+up on the Mac Studio screen still needs credentials. Scripting this depends on
+which VPN client is installed, for example:
 
 - Cisco AnyConnect / Cisco Secure Client
 - Palo Alto GlobalProtect
@@ -268,8 +268,8 @@ Harvad which VPN client is installed:
 - macOS built-in VPN (IKEv2 / L2TP) — *System Settings → VPN*
 - Something else (captive portal? 802.1X Wi-Fi?)
 
-Once confirmed, a fourth LaunchDaemon (`com.macstudio.vcn.plist`) will
-auto-dial it on boot and the trip-to-the-server-room ends.
+Once confirmed, a fourth LaunchDaemon (for example `com.macstudio.vpn.plist`)
+could auto-dial it on boot, removing the last manual step.
 
 ---
 
